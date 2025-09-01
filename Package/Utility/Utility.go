@@ -2,6 +2,7 @@ package Utility
 
 import (
 	"database/sql"
+	"sync"
 
 	Loader "github.com/FACELESS-GOD/DailyTaskManager/Package/ConfigLoader"
 	_ "github.com/go-sql-driver/mysql"
@@ -11,7 +12,7 @@ import (
 type UtilityStruct struct {
 	DBClient  *sql.DB
 	RDBClient *redis.Client
-	Config Loader.Loader
+	Config    Loader.Loader
 }
 
 func NewUtilityStruct(load Loader.Loader) UtilityStruct {
@@ -20,28 +21,29 @@ func NewUtilityStruct(load Loader.Loader) UtilityStruct {
 	return ut
 }
 
-func (Ut UtilityStruct) InitializeDB()  error {
-
+func (Ut UtilityStruct) InitializeDB(wg *sync.WaitGroup) error {
+	defer wg.Done()
 	db, err := sql.Open("msql", Ut.Config.DBConn)
 	if err != nil {
-		return err 
+		return err
 	}
 
-	Ut.DBClient = db 
+	Ut.DBClient = db
 	return nil
 
 }
 
-func (Ut UtilityStruct) InitializeRDB()  error {
+func (Ut UtilityStruct) InitializeRDB(wg *sync.WaitGroup) error {
+	defer wg.Done()
 	rdbOption, err := redis.ParseURL(Ut.Config.RDBConn)
 
 	if err != nil {
-		return err 
+		return err
 	}
 
 	rdb := redis.NewClient(rdbOption)
 
 	Ut.RDBClient = rdb
 
-	return nil 
+	return nil
 }
